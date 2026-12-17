@@ -1,0 +1,36 @@
+name: Python App CI-CD
+
+on:
+  workflow_dispatch:
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REPOSITORY: python-app
+
+jobs:
+  build_docker_image:
+    name: Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout src code
+        uses: actions/checkout@v4
+      - name: Setup python
+        uses: actions/setup.python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Validate Python code
+        run: python -m compileall -q main.py
+
+      - name: Configure AWS creds
+        uses: aws-actions/configure-aws-credentials@v6.3.1
+        with:
+           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+           aws-region: ${{ secrets.AWS_REGION }}
+      - name: Verify AWS indentity
+        run: aws sts get-caller-identity
+      
