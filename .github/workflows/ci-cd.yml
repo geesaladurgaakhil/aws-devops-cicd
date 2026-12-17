@@ -3,8 +3,8 @@ name: Python App CI-CD
 on:
   workflow_dispatch:
 permissions:
-   contents: read
-   id-token: write
+  id-token: write
+  contents: read
 env:
   AWS_REGION: ap-south-1
   ECR_REPOSITORY: python-app
