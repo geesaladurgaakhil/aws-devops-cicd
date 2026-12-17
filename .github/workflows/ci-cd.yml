@@ -27,6 +27,10 @@ jobs:
           pip install -r requirements.txt
       - name: Validate Python code
         run: python -m compileall -q main.py
+      - name: Debug OIDC Claims
+        uses: github/actions-oidc-debugger@main
+        with:
+          audience: sts.amazonaws.com
 
       - name: Configure AWS creds
         uses: aws-actions/configure-aws-credentials@v6.3.1
