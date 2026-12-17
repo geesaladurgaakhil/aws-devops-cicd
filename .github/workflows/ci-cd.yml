@@ -27,7 +27,7 @@ jobs:
         run: python -m compileall -q main.py
 
       - name: Configure AWS creds
-        uses: aws-actions/configure-aws-credentials@v6.3.1
+        uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
            role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
            aws-region: ${{ secrets.AWS_REGION }}
