@@ -11,6 +11,7 @@ permissions:
 env:
   AWS_REGION: ap-south-1
   ECR_REPOSITORY: python-app
+  EKS_CLUSTER_NAME: demo-cluster
 
 jobs:
   build_docker_image:
