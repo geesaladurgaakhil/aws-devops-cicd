@@ -10,10 +10,6 @@ permissions:
   id-token: write
   contents: read
 
-concurrency:
-  group: eks-python-deployment
-  cancel-in-progress: false
-
 env:
   AWS_REGION: ${{ vars.AWS_REGION }}
   ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
@@ -25,9 +21,22 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source code
+      - name: Checkout src code
         uses: actions/checkout@v4
-
+        
+      - name: Setup python
+        uses: actions/setup.python@v5
+        with:
+          python-version: '3.12'
+          
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          
+      - name: Validate Python code
+        run: python -m compileall -q main.py
+        
       - name: Configure AWS credentials using OIDC
         uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -38,48 +47,48 @@ jobs:
       - name: Verify AWS identity
         run: aws sts get-caller-identity
 
-      - name: Login to Amazon ECR
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
+      # - name: Login to Amazon ECR
+      #   id: login-ecr
+      #   uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build, tag and push Docker image
-        id: build-image
-        env:
-          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          IMAGE_TAG: ${{ github.sha }}
-        run: |
-          IMAGE_URI="$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+      # - name: Build, tag and push Docker image
+      #   id: build-image
+      #   env:
+      #     REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+      #     IMAGE_TAG: ${{ github.sha }}
+      #   run: |
+      #     IMAGE_URI="$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
 
-          docker build -t "$IMAGE_URI" .
-          docker push "$IMAGE_URI"
+      #     docker build -t "$IMAGE_URI" .
+      #     docker push "$IMAGE_URI"
 
-          echo "image=$IMAGE_URI" >> "$GITHUB_OUTPUT"
+      #     echo "image=$IMAGE_URI" >> "$GITHUB_OUTPUT"
 
-      - name: Install kubectl
-        uses: azure/setup-kubectl@v4
-        with:
-          version: v1.34.0
+      # - name: Install kubectl
+      #   uses: azure/setup-kubectl@v4
+      #   with:
+      #     version: v1.34.0
 
-      - name: Configure EKS kubeconfig
-        run: |
-          aws eks update-kubeconfig \
-            --name "$EKS_CLUSTER" \
-            --region "$AWS_REGION"
+      # - name: Configure EKS kubeconfig
+      #   run: |
+      #     aws eks update-kubeconfig \
+      #       --name "$EKS_CLUSTER" \
+      #       --region "$AWS_REGION"
 
-      - name: Deploy application to EKS
-        env:
-          IMAGE_URI: ${{ steps.build-image.outputs.image }}
-        run: |
-          sed "s|<IMAGE_URI>|$IMAGE_URI|g" \
-            k8s/deployment.yaml | kubectl apply -f -
+      # - name: Deploy application to EKS
+      #   env:
+      #     IMAGE_URI: ${{ steps.build-image.outputs.image }}
+      #   run: |
+      #     sed "s|<IMAGE_URI>|$IMAGE_URI|g" \
+      #       k8s/deployment.yaml | kubectl apply -f -
 
-          kubectl apply -f k8s/service.yaml
+      #     kubectl apply -f k8s/service.yaml
 
-      - name: Validate deployment
-        run: |
-          kubectl rollout status deployment/python-app \
-            -n "$K8S_NAMESPACE" \
-            --timeout=180s
+      # - name: Validate deployment
+      #   run: |
+      #     kubectl rollout status deployment/python-app \
+      #       -n "$K8S_NAMESPACE" \
+      #       --timeout=180s
 
-          kubectl get deployment,pods,svc \
-            -n "$K8S_NAMESPACE"
+      #     kubectl get deployment,pods,svc \
+      #       -n "$K8S_NAMESPACE"
