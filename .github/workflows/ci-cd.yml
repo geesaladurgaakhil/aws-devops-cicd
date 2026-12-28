@@ -89,8 +89,7 @@ jobs:
 
       - name: Validate deployment
         run: |
-          kubectl rollout status deployment/python-app \
-            -n "$K8S_NAMESPACE" \
+          kubectl rollout status deployment/python-deployment
             --timeout=180s
 
           kubectl get deployment,pods,svc
