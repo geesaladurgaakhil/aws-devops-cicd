@@ -83,9 +83,8 @@ jobs:
           IMAGE_URI: ${{ steps.build-image.outputs.image }}
         run: |
           sed "s|IMAGE_PLACEHOLDER|$IMAGE_URI|g" \
-            k8s/deployment.yaml
-          cat k8s/deployment.yaml
-          kubectl apply -f k8s/deployment.yaml
+            k8s/deployment.yaml | kubectl apply -f -
+          
           kubectl apply -f k8s/service.yaml
 
       - name: Validate deployment
